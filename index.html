@@ -1,0 +1,218 @@
+<!doctype html>
+<!--
+  Site estático de vendas de casas "pra vida toda"
+  - Arquivo único (HTML/CSS/JS) pronto para hospedar em GitHub Pages, Netlify ou outro host estático.
+  - Dados das propriedades são salvos no navegador (localStorage). Você pode exportar/importar JSON para fazer backup ou mover entre dispositivos.
+  - Formulário de contato usa mailto: por simplicidade; para formulários reais considere integrar Formspree, Netlify Forms ou um backend.
+
+  Como hospedar:
+  1) Crie um repositório no GitHub e faça upload deste arquivo como index.html -> Ative GitHub Pages (branch main).
+  2) Ou faça deploy no Netlify/Vercel arrastando o arquivo.
+
+  Observação: por ser um único arquivo sem backend, a persistência entre dispositivos exige exportar/importar os dados.
+-->
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>VendeCasa — Vendas de Casas</title>
+  <style>
+    :root{--accent:#1565c0;--muted:#666;--card-bg:#fff;--glass:rgba(255,255,255,0.6)}
+    *{box-sizing:border-box}
+    body{font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; margin:0; background:linear-gradient(180deg,#e8f0ff 0%, #f7fbff 100%); color:#222}
+    header{background:var(--accent); color:#fff; padding:18px 20px; display:flex;align-items:center;justify-content:space-between}
+    header h1{margin:0;font-size:1.25rem}
+    .container{max-width:1100px;margin:20px auto;padding:0 16px}
+    .hero{display:flex;gap:20px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
+    .hero .intro{flex:1;min-width:240px}
+    .hero .cta{min-width:220px}
+    .btn{display:inline-block;padding:10px 14px;border-radius:8px;background:#fff;color:var(--accent);text-decoration:none;font-weight:600}
+    .searchbar{display:flex;gap:8px;margin:12px 0}
+    .searchbar input, .searchbar select{padding:10px;border-radius:8px;border:1px solid #ddd;flex:1}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+    .card{background:var(--card-bg);border-radius:12px;box-shadow:0 6px 18px rgba(20,20,50,0.06);overflow:hidden;display:flex;flex-direction:column}
+    .card img{width:100%;height:170px;object-fit:cover}
+    .card .body{padding:12px;flex:1;display:flex;flex-direction:column}
+    .price{font-weight:700;color:var(--accent);margin-top:6px}
+    .muted{color:var(--muted);font-size:0.9rem}
+    footer{padding:18px 20px;text-align:center;color:#444;margin-top:26px}
+    .form-panel{background:linear-gradient(180deg, rgba(255,255,255,0.9), rgba(255,255,255,0.8));padding:12px;border-radius:10px;border:1px solid #eee}
+    label{display:block;font-size:0.9rem;margin-top:8px}
+    input[type=text], input[type=number], textarea{width:100%;padding:10px;border-radius:8px;border:1px solid #ddd}
+    .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+    .small{font-size:0.9rem;padding:8px 10px;border-radius:8px}
+    .link-like{background:none;border:0;color:var(--accent);cursor:pointer;font-weight:600}
+    @media(min-width:900px){ .hero .intro{flex:1 1 60%} .hero .cta{flex:1 1 36%} }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>VendeCasa</h1>
+    <nav aria-label="menu">
+      <a class="btn" href="#adicionar" style="background:#fff;color:var(--accent)">Adicionar imóvel</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="intro">
+        <h2>Venda e compre casas — site estático, fácil de manter</h2>
+        <p class="muted">Gerencie anúncios diretamente no navegador. Faça backup exportando os dados. Hospede em GitHub Pages para ficar online por anos.</p>
+
+        <div class="searchbar" role="search">
+          <input id="q" placeholder="Pesquisar por cidade, bairro ou título" />
+          <select id="type">
+            <option value="any">Todos</option>
+            <option value="venda">Venda</option>
+            <option value="aluguel">Aluguel</option>
+          </select>
+          <input id="maxPrice" placeholder="Preço máximo (R$)" />
+          <button id="searchBtn" class="small">Buscar</button>
+        </div>
+      </div>
+
+      <div class="cta form-panel" id="adicionar">
+        <h3>Adicionar imóvel</h3>
+        <label>Título<input id="title" type="text" placeholder="Ex: Casa espaçosa em Ipanema" /></label>
+        <label>Localização<input id="location" type="text" placeholder="Cidade, bairro" /></label>
+        <label>Preço (R$)<input id="price" type="number" placeholder="450000" /></label>
+        <label>Tipo
+          <select id="adType"><option value="venda">Venda</option><option value="aluguel">Aluguel</option></select>
+        </label>
+        <label>Imagem (URL)<input id="image" type="text" placeholder="https://...jpg" /></label>
+        <label>Descrição<textarea id="desc" rows="3" placeholder="Breve descrição"></textarea></label>
+        <div class="actions">
+          <button id="addBtn" class="btn">Adicionar</button>
+          <button id="exportBtn" class="small">Exportar JSON</button>
+          <label class="small" style="display:inline-flex;align-items:center;gap:8px;cursor:pointer">Importar
+            <input id="importFile" type="file" accept="application/json" style="display:none" /></label>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h3>Anúncios</h3>
+      <div id="list" class="grid" aria-live="polite"></div>
+      <p id="emptyMsg" class="muted" style="display:none">Nenhum imóvel encontrado. Adicione um novo imóvel acima.</p>
+    </section>
+
+    <section style="margin-top:18px" class="form-panel">
+      <h3>Ferramentas</h3>
+      <p class="muted">Exportar/importar dados para backup. Contato via email.</p>
+      <div class="actions">
+        <button id="clearBtn" class="small">Limpar todos (apagar)</button>
+        <a id="contact" class="small link-like" href="mailto:seunome@exemplo.com?subject=Interesse%20no%20imovel">Contato: seunome@exemplo.com</a>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <small>© <span id="year"></span> VendeCasa — Site estático para vendas de imóveis. Dados salvos no navegador.</small>
+  </footer>
+
+  <script>
+    // Dados de exemplo
+    const SAMPLE = [
+      {id:cryptoRandomId(),title:"Casa de 3 quartos com quintal",location:"São Paulo, Bela Vista",price:650000,type:"venda",image:"https://images.pexels.com/photos/259588/pexels-photo-259588.jpeg",desc:"Casa bem localizada, próxima ao metrô."},
+      {id:cryptoRandomId(),title:"Apartamento moderno perto da praia",location:"Rio de Janeiro, Copacabana",price:1200000,type:"venda",image:"https://images.pexels.com/photos/323780/pexels-photo-323780.jpeg",desc:"Vista mar, 2 vagas de garagem."}
+    ];
+
+    const storageKey = 'vendaCasa:imoveis:v1';
+    const yearEl = document.getElementById('year'); yearEl.textContent = new Date().getFullYear();
+
+    function cryptoRandomId(){ return Math.random().toString(36).slice(2,9); }
+
+    function load(){
+      try{
+        const raw = localStorage.getItem(storageKey);
+        if(!raw){ localStorage.setItem(storageKey, JSON.stringify(SAMPLE)); return SAMPLE; }
+        return JSON.parse(raw);
+      }catch(e){ console.error(e); localStorage.removeItem(storageKey); return SAMPLE; }
+    }
+
+    function save(items){ localStorage.setItem(storageKey, JSON.stringify(items)); }
+
+    function render(list){
+      const container = document.getElementById('list'); container.innerHTML='';
+      if(!list.length){ document.getElementById('emptyMsg').style.display='block'; return; } else document.getElementById('emptyMsg').style.display='none';
+      list.forEach(it=>{
+        const card = document.createElement('article'); card.className='card';
+        card.innerHTML = `
+          <img src="${it.image || placeholder()}" alt="${escapeHtml(it.title)}">
+          <div class="body">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <strong>${escapeHtml(it.title)}</strong>
+              <span class="muted">${escapeHtml(it.type)}</span>
+            </div>
+            <div class="muted">${escapeHtml(it.location)}</div>
+            <div class="price">R$ ${formatNumber(it.price)}</div>
+            <div style="margin-top:8px;display:flex;gap:8px;align-items:center">
+              <button class="small" onclick="view('${it.id}')">Ver</button>
+              <button class="small" onclick="del('${it.id}')">Apagar</button>
+              <a class="small link-like" href="mailto:seunome@exemplo.com?subject=Interesse:${encodeURIComponent(it.title)}">Contato</a>
+            </div>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function placeholder(){ return 'https://images.pexels.com/photos/271624/pexels-photo-271624.jpeg'; }
+    function formatNumber(n){ return Number(n).toLocaleString('pt-BR'); }
+    function escapeHtml(s){ if(!s) return ''; return s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'); }
+
+    function addItem(){
+      const title = document.getElementById('title').value.trim();
+      const location = document.getElementById('location').value.trim();
+      const price = Number(document.getElementById('price').value);
+      const img = document.getElementById('image').value.trim();
+      const desc = document.getElementById('desc').value.trim();
+      const type = document.getElementById('adType').value;
+      if(!title || !location || !price) { alert('Preencha título, localização e preço.'); return; }
+      const items = load();
+      const novo = {id:cryptoRandomId(), title, location, price, image: img || placeholder(), desc, type};
+      items.unshift(novo); save(items); render(itemsFiltered());
+      // limpar campos
+      ['title','location','price','image','desc'].forEach(id=>document.getElementById(id).value='');
+    }
+
+    function del(id){ if(!confirm('Apagar este imóvel?')) return; const items = load().filter(i=>i.id!==id); save(items); render(itemsFiltered()); }
+    function view(id){ const item = load().find(i=>i.id===id); if(!item){ alert('Imóvel não encontrado'); return; } alert(`${item.title}\n\n${item.location}\nR$ ${formatNumber(item.price)}\n\n${item.desc}`); }
+
+    // Busca e filtros
+    function itemsFiltered(){
+      const q = (document.getElementById('q').value||'').toLowerCase();
+      const type = document.getElementById('type').value;
+      const maxP = Number(document.getElementById('maxPrice').value) || Infinity;
+      return load().filter(i=>{
+        const matchQ = q==='' || (i.title+i.location+i.desc).toLowerCase().includes(q);
+        const matchType = type==='any' || i.type===type;
+        const matchPrice = Number(i.price) <= maxP;
+        return matchQ && matchType && matchPrice;
+      });
+    }
+
+    // Export / Import
+    function exportJson(){ const data = localStorage.getItem(storageKey)||'[]'; const blob = new Blob([data],{type:'application/json'}); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href=url; a.download='imoveis_vendecasa.json'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url); }
+
+    function handleImportFile(file){ const reader = new FileReader(); reader.onload = ()=>{
+      try{ const parsed = JSON.parse(reader.result); if(!Array.isArray(parsed)) throw new Error('Formato inválido'); save(parsed); render(itemsFiltered()); alert('Importação concluída'); }catch(e){ alert('Arquivo inválido: '+e.message); }
+    }; reader.readAsText(file); }
+
+    // Clear all
+    function clearAll(){ if(!confirm('Apagar todos os imóveis? Esta ação não pode ser desfeita.')) return; localStorage.removeItem(storageKey); render([]); }
+
+    // Eventos
+    document.getElementById('addBtn').addEventListener('click', addItem);
+    document.getElementById('searchBtn').addEventListener('click', ()=>render(itemsFiltered()));
+    document.getElementById('q').addEventListener('keydown', e=>{ if(e.key==='Enter') render(itemsFiltered()); });
+    document.getElementById('exportBtn').addEventListener('click', exportJson);
+    document.getElementById('importFile').addEventListener('change', e=>{ const f = e.target.files[0]; if(f) handleImportFile(f); e.target.value=''; });
+    document.getElementById('clearBtn').addEventListener('click', clearAll);
+
+    // Inicialização
+    render(load());
+  </script>
+</body>
+</html>
